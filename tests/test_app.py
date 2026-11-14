@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
+from flask import Flask
+app = Flask(__name__)
 
 # Добавляем корневую папку проекта в путь поиска Python
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -222,3 +224,6 @@ def test_invalid_file_extension(client):
 
     assert response.status_code == 200
     assert "Разрешены только JPG, JPEG и PNG!".encode("utf-8") in response.data
+
+    if __name__ == "__main__":
+        app.run(debug=True)

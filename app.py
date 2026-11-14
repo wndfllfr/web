@@ -3,6 +3,8 @@ import os
 import re
 import uuid
 import random
+import hashlib
+from datetime import date
 
 import matplotlib
 matplotlib.use('Agg')
@@ -13,7 +15,8 @@ from flask import (
     render_template,
     request,
     url_for,
-    session
+    session,
+    make_response
 )
 
 from PIL import (
@@ -42,6 +45,7 @@ os.makedirs(RESULT_FOLDER, exist_ok=True)
 # 2. СОЗДАНИЕ FLASK-ПРИЛОЖЕНИЯ
 # ==========================================
 
+VERIFY_TOKEN = 'TUSUR-VASILEVA-20261108-4EFDD517'
 app = Flask(
     __name__,
     template_folder=os.path.join(BASE_DIR, 'templates'),
@@ -539,7 +543,50 @@ def file_too_large(error):
 
 
 # ==========================================
-# 13. ЗАПУСК ПРИЛОЖЕНИЯ
+# 13. ВЕРИФИКАЦИЯ ПРИЛОЖЕНИЯ
+# ==========================================
+
+def normalize_html(html: str) -> str:
+    """Приводит HTML к каноническому виду."""
+
+    lines = [line.strip() for line in html.split('\n')]
+    lines = [line for line in lines if line]
+    lines = [re.sub(r'\s+', ' ', line) for line in lines]
+
+    return '\n'.join(lines)
+
+
+@app.route('/verify')
+def verify():
+
+    today = date.today().isoformat()
+
+    html = f"""<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Verification</title>
+</head>
+<body>
+    <h1>Verification</h1>
+    <p>Token: {VERIFY_TOKEN}</p>
+    <p>Date: {today}</p>
+</body>
+</html>"""
+
+    normalized = normalize_html(html)
+
+    body_hash = hashlib.sha256(
+        normalized.encode('utf-8')
+    ).hexdigest()
+
+    response = make_response(html)
+    response.headers['X-Verify-Hash'] = body_hash
+
+    return response
+
+# ==========================================
+# 14. ЗАПУСК ПРИЛОЖЕНИЯ
 # ==========================================
 
 if __name__ == '__main__':
