@@ -3,7 +3,9 @@ import re
 import uuid
 import random
 import hashlib
-from datetime import date
+import sqlite3
+from datetime import date, datetime
+from werkzeug.utils import secure_filename
 
 import matplotlib
 matplotlib.use('Agg')
@@ -36,6 +38,9 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
 RESULT_FOLDER = os.path.join(BASE_DIR, 'static', 'results')
 
+DATABASE = os.path.join(BASE_DIR, 'uploads.db')
+
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(RESULT_FOLDER, exist_ok=True)
 
@@ -51,6 +56,23 @@ app = Flask(
     static_folder=os.path.join(BASE_DIR, 'static'),
     static_url_path='/static'
 )
+
+# ======================================
+# БАЗА ДАННЫХ ЗАГРУЖЕННЫХ ФАЙЛОВ
+# ======================================
+
+def init_db():
+    with sqlite3.connect(DATABASE) as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS uploads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                filename TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                uploaded_at TEXT NOT NULL
+            )
+        """)
+
+init_db()
 
 # Секретный ключ для работы сессий
 app.secret_key = os.environ.get(
@@ -418,6 +440,14 @@ def index():
         result_hist_name
     )
 
+    # Получаем размер загружаемого файла
+    file.seek(0, os.SEEK_END)
+    file_size = file.tell()
+    file.seek(0)
+
+    # Сохраняем исходное имя файла
+    uploaded_filename = secure_filename(file.filename)
+
     try:
 
         # Сохраняем исходное изображение
@@ -428,6 +458,20 @@ def index():
 
         # Получаем характеристики
         image_info = get_image_info(original_path)
+
+        # Сохраняем информацию о загрузке в SQLite
+        with sqlite3.connect(DATABASE) as connection:
+            connection.execute(
+                """
+                INSERT INTO uploads (filename, size, uploaded_at)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    uploaded_filename,
+                    file_size,
+                    datetime.now().strftime('%d.%m.%Y %H:%M:%S')
+                )
+            )
 
         # Рисуем крест
         draw_cross(
@@ -506,9 +550,29 @@ def index():
         selected_orientation=orientation
     )
 
+# ==========================================
+# 11. СТРАНИЦА ЗАГРУЖЕННЫХ ФАЙЛОВ
+# ==========================================
+
+@app.route('/uploads')
+def uploads():
+
+    with sqlite3.connect(DATABASE) as connection:
+        connection.row_factory = sqlite3.Row
+
+        files = connection.execute("""
+            SELECT filename, size, uploaded_at
+            FROM uploads
+            ORDER BY id DESC
+        """).fetchall()
+
+    return render_template(
+        'uploads.html',
+        files=files
+    )
 
 # ==========================================
-# 11. СТРАНИЦА О ПРИЛОЖЕНИИ
+# 12. СТРАНИЦА О ПРИЛОЖЕНИИ
 # ==========================================
 
 @app.route('/about')
