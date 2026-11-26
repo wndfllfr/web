@@ -1,4 +1,3 @@
-
 import os
 import re
 import uuid
@@ -45,7 +44,7 @@ os.makedirs(RESULT_FOLDER, exist_ok=True)
 # 2. СОЗДАНИЕ FLASK-ПРИЛОЖЕНИЯ
 # ==========================================
 
-VERIFY_TOKEN = 'TUSUR-VASILEVA-20261108-4EFDD517'
+VERIFY_TOKEN = 'TUSUR-VASILEVA-20261122-20F5B4AB'
 app = Flask(
     __name__,
     template_folder=os.path.join(BASE_DIR, 'templates'),
@@ -564,7 +563,7 @@ def verify():
     html = f"""<!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8"> 
     <title>Verification</title>
 </head>
 <body>
