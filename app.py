@@ -4,7 +4,8 @@ import uuid
 import random
 import hashlib
 import sqlite3
-from datetime import date, datetime
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from werkzeug.utils import secure_filename
 
 import matplotlib
@@ -622,7 +623,7 @@ def normalize_html(html: str) -> str:
 @app.route('/verify')
 def verify():
 
-    today = date.today().isoformat()
+    today = datetime.now(ZoneInfo('Asia/Yakutsk')).date().isoformat()
 
     html = f"""<!DOCTYPE html>
 <html>
